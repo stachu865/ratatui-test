@@ -1,13 +1,14 @@
-use std::ops::ControlFlow::Break;
 use std::time::{Duration, Instant};
 use color_eyre::Result;
-use ratatui::crossterm::event::KeyEventKind::Press;
+use ratatui::style::Stylize;
 use std::result::Result::Ok;
-use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent};
-use ratatui::layout::HorizontalAlignment::Center;
-use ratatui::text::Line;
-use ratatui::widgets::{Block, Borders,Paragraph};
-use ratatui::style::Color;
+//crossterm
+use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent,KeyEventKind::Press};
+//style
+use ratatui::{style::{Color},widgets::{BorderType}};
+//widgets
+use ratatui::widgets::{Block, Borders, Paragraph};
+//ratatui-core
 use ratatui::{DefaultTerminal, Frame};
 
 const TICK_RATE: Duration = Duration::from_millis(500);
@@ -19,6 +20,7 @@ fn main() -> Result<()>{
 #[derive(Debug,Default)]
 pub struct App{
     count: i64,
+    tiks: u64,
     exit: bool,
 }
 impl App{
@@ -45,10 +47,16 @@ impl App{
     }
 
     fn draw(&self, frame: &mut Frame) {
-        let b = Block::default()
-        .borders(Borders::all())
-        .title(Line::from(String::from("count: ".to_owned()+&self.count.to_string())).alignment(Center)).style(Color::Cyan);    
+        let couter = Paragraph::new(format!("count: {}",self.count))
+        .block(Block::new().borders(Borders::all()).border_type(BorderType::Rounded).border_style(Color::Cyan).bg(Color::Black))
+        .centered().style(Color::LightGreen);
+
+        let tik_meter = Paragraph::new(format!("ticks: {}",self.tiks))
+        .block(Block::bordered())
+        .centered().style(Color::Yellow);
+
         frame.render_widget(b, frame.area());
+        
     }
 
     fn handle_events(&mut self,key: KeyEvent) -> Result<()> {
@@ -61,5 +69,6 @@ impl App{
         Ok(())
     }
     fn on_tik(&mut self){
+        self.tiks += 1;
     }
 }
