@@ -1,12 +1,16 @@
+use std::ops::ControlFlow::Break;
 use std::time::{Duration, Instant};
 use color_eyre::Result;
+use ratatui::crossterm::event::KeyEventKind::Press;
+use std::result::Result::Ok;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent};
+use ratatui::layout::HorizontalAlignment::Center;
 use ratatui::text::Line;
-use ratatui::widgets::{Block, Borders};
+use ratatui::widgets::{Block, Borders,Paragraph};
 use ratatui::style::Color;
 use ratatui::{DefaultTerminal, Frame};
 
-const TICK_RATE: Duration = Duration::from_millis(300);
+const TICK_RATE: Duration = Duration::from_millis(500);
 fn main() -> Result<()>{
     color_eyre::install()?;
     let _ = ratatui::run(|terminal| App::default().run(terminal));
@@ -43,19 +47,19 @@ impl App{
     fn draw(&self, frame: &mut Frame) {
         let b = Block::default()
         .borders(Borders::all())
-        .title(Line::from(String::from("count: ".to_owned()+&self.count.to_string()))
-                ).style(Color::Cyan);    
+        .title(Line::from(String::from("count: ".to_owned()+&self.count.to_string())).alignment(Center)).style(Color::Cyan);    
         frame.render_widget(b, frame.area());
     }
 
     fn handle_events(&mut self,key: KeyEvent) -> Result<()> {
         match key.code {
-            KeyCode::Char('q') => {self.exit=true;}
+            KeyCode::Char('q') | KeyCode::Esc => {self.exit=true;}
+            KeyCode::Right => {if key.kind == Press{self.count += 1;}}
+            KeyCode::Left => {if key.kind == Press{self.count -= 1;}}
             _ => {}
         }
         Ok(())
     }
     fn on_tik(&mut self){
-        self.count += 1;
     }
 }
