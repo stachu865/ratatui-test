@@ -1,13 +1,16 @@
 use std::time::{Duration, Instant};
 use color_eyre::Result;
-use ratatui::style::Stylize;
+use ratatui::layout::HorizontalAlignment::Center;
 use std::result::Result::Ok;
 //crossterm
-use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent,KeyEventKind::Press};
+use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent,KeyEventKind::{Press,Release}};
 //style
-use ratatui::{style::{Color},widgets::{BorderType}};
+use ratatui::{style::{Style,Color,Stylize},widgets::{BorderType}};
 //widgets
 use ratatui::widgets::{Block, Borders, Paragraph};
+use ratatui::text::{Line,Span};
+//layout
+use ratatui::layout::{Rect};
 //ratatui-core
 use ratatui::{DefaultTerminal, Frame};
 
@@ -20,6 +23,7 @@ fn main() -> Result<()>{
 #[derive(Debug,Default)]
 pub struct App{
     count: i64,
+    is_press: bool,
     tiks: u64,
     exit: bool,
 }
@@ -47,23 +51,31 @@ impl App{
     }
 
     fn draw(&self, frame: &mut Frame) {
-        let couter = Paragraph::new(format!("count: {}",self.count))
-        .block(Block::new().borders(Borders::all()).border_type(BorderType::Rounded).border_style(Color::Cyan).bg(Color::Black))
-        .centered().style(Color::LightGreen);
-
-        let tik_meter = Paragraph::new(format!("ticks: {}",self.tiks))
-        .block(Block::bordered())
-        .centered().style(Color::Yellow);
-
-        frame.render_widget(b, frame.area());
-        
+        let mut areas: Vec<Rect> = Vec::new();
+        for i in 0..2 {
+            areas.push(Rect::new(0, (i*2)+1, frame.area().width, 1));
+        }
+        let f = Block::bordered().border_type(BorderType::Rounded).border_style(Style::new().fg(Color::Yellow)).style(Style::new().bg(Color::Black));
+        let counter_text = Line::from(vec![
+            Span::raw("counter: ").style(Style::new().fg(Color::White)),
+            Span::raw(format!("{}",self.count)).style(Style::new().fg(Color::LightGreen)),
+        ]);
+        let tick_m_text = Line::from(vec![
+            Span::raw("ticks: ").style(Style::new().fg(Color::White)),
+            Span::raw(format!("{}",self.tiks)).style(Style::new().fg(Color::Magenta)),
+        ]);
+        let counter = Paragraph::new(counter_text).alignment(Center);
+        let tick_m = Paragraph::new(tick_m_text).alignment(Center);
+        frame.render_widget(f, frame.area());
+        frame.render_widget(counter, areas[0]);
+        frame.render_widget(tick_m, areas[1]);
     }
 
     fn handle_events(&mut self,key: KeyEvent) -> Result<()> {
         match key.code {
             KeyCode::Char('q') | KeyCode::Esc => {self.exit=true;}
-            KeyCode::Right => {if key.kind == Press{self.count += 1;}}
-            KeyCode::Left => {if key.kind == Press{self.count -= 1;}}
+            KeyCode::Right => {if key.kind == Press && !self.is_press{self.count+=1;self.is_press=true;}else{if key.kind == Release{self.is_press=false;}}}
+            KeyCode::Left => {if key.kind == Press && !self.is_press{self.count-=1;self.is_press=true;}else{if key.kind == Release{self.is_press=false;}}}
             _ => {}
         }
         Ok(())
